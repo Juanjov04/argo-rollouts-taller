@@ -1,0 +1,58 @@
+# Rollout con estrategia Canary (reemplaza a un Deployment).
+#
+# Versiones (imágenes diferenciadas):
+#   v1 -> argoproj/rollouts-demo:blue     (cuadros azules en la página)
+#   v2 -> argoproj/rollouts-demo:yellow   (cuadros amarillos)
+#   v3 -> argoproj/rollouts-demo:bad-red  (versión con fallas, para el rollback)
+#
+# Etapas: 20 % -> 40 % -> 60 % -> 80 % -> 100 %
+#   - Pausa sin duración ( pause: {} ): el despliegue se detiene hasta que
+#     alguien lo promueva a mano con "kubectl argo rollouts promote".
+#   - Pausa con duración: deja 2 minutos para revisar la versión antes de
+#     avanzar solo. También se puede adelantar con "promote".
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: app-canary
+  namespace: taller-rollouts
+spec:
+  replicas: 5
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: app-canary
+  template:
+    metadata:
+      labels:
+        app: app-canary
+    spec:
+      containers:
+        - name: app
+          image: argoproj/rollouts-demo:blue
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 5m
+              memory: 32Mi
+  strategy:
+    canary:
+      maxSurge: 1
+      maxUnavailable: 0
+      steps:
+        - setWeight: 20
+        - pause: {}               # promoción manual obligatoria
+        - setWeight: 40
+        - pause: {duration: 2m}   # ventana de validación de 2 minutos
+        - setWeight: 60
+        - pause: {duration: 2m}   # ventana de validación de 2 minutos
+        - setWeight: 80
+        - pause: {}               # promoción manual antes del 100 %
+        - setWeight: 100

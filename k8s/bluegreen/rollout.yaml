@@ -1,0 +1,47 @@
+# Rollout con estrategia Blue-Green.
+#
+#   v1 -> argoproj/rollouts-demo:blue
+#   v2 -> argoproj/rollouts-demo:yellow
+#
+# autoPromotionEnabled: false  -> la versión nueva queda en el servicio de
+# preview hasta que se promueva a mano con "kubectl argo rollouts promote".
+# scaleDownDelaySeconds: 60    -> la versión anterior sigue encendida 60 s
+# después del cambio, para poder volver atrás al instante.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: app-bluegreen
+  namespace: taller-rollouts
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: app-bluegreen
+  template:
+    metadata:
+      labels:
+        app: app-bluegreen
+    spec:
+      containers:
+        - name: app
+          image: argoproj/rollouts-demo:blue
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 5m
+              memory: 32Mi
+  strategy:
+    blueGreen:
+      activeService: app-bluegreen-activo
+      previewService: app-bluegreen-preview
+      autoPromotionEnabled: false
+      scaleDownDelaySeconds: 60

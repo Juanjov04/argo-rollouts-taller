@@ -1,0 +1,16 @@
+# Servicio de la estrategia Canary.
+# Sin un ingress ni un service mesh, Argo Rollouts reparte el tráfico según
+# el número de pods: con 5 réplicas, cada pod nuevo equivale a un 20 %.
+apiVersion: v1
+kind: Service
+metadata:
+  name: app-canary
+  namespace: taller-rollouts
+spec:
+  type: NodePort
+  selector:
+    app: app-canary
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080

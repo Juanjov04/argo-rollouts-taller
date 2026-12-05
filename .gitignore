@@ -1,0 +1,7 @@
+*.log
+.vscode/
+.idea/
+Thumbs.db
+~$*.docx
+evidencias/log-ejecucion.txt
+evidencias/estado.txt
